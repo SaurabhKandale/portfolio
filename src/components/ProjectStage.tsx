@@ -11,6 +11,7 @@ import {
   Layers,
   Repeat,
   ShieldCheck,
+  User,
   Wallet,
 } from 'lucide-react';
 import { PROJECTS, type ProjectItem } from '../data/profile';
@@ -22,245 +23,307 @@ interface ProjectStageProps {
   onSelectProject: (id: string) => void;
 }
 
-const EXPLIFY_DATA = {
-  monthly: {
-    label: 'Monthly Ledger',
-    total: '₹34,850',
-    delta: '12 entries',
-    bars: [
-      { category: 'Housing & Utilities', pct: 48, amount: '₹16,800' },
-      { category: 'Groceries & Dining', pct: 29, amount: '₹10,150' },
-      { category: 'Transit & Subscriptions', pct: 23, amount: '₹7,900' },
-    ],
-    rows: [
-      { title: 'Apartment Rent', account: 'HDFC Bank', amount: '-₹15,000', tag: 'Housing' },
-      { title: 'Salary Credit', account: 'HDFC Bank', amount: '+₹92,000', tag: 'Income' },
-      { title: 'Account Transfer', account: 'Savings Vault', amount: '₹12,000', tag: 'Transfer' },
-    ],
-  },
-  recurring: {
-    label: 'Recurring Rules',
-    total: '₹19,499 / mo',
-    delta: '4 active rules',
-    bars: [
-      { category: 'Fixed Rent Cycle', pct: 77, amount: '₹15,000' },
-      { category: 'Broadband & Fiber', pct: 13, amount: '₹2,499' },
-      { category: 'Cloud & Media', pct: 10, amount: '₹2,000' },
-    ],
-    rows: [
-      { title: 'Monthly Rent Auto-Log', account: '1st of month', amount: '₹15,000', tag: 'Active' },
-      { title: 'Fiber Internet', account: '5th of month', amount: '₹1,199', tag: 'Active' },
-      { title: 'SIP Transfer', account: '10th of month', amount: '₹3,300', tag: 'Transfer' },
-    ],
-  },
-} as const;
+type ExplifyTab = 'transactions' | 'profile' | 'income';
+
+const EXPLIFY_SIDEBAR = [
+  { id: 'transactions', label: 'Transactions', icon: Wallet },
+  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'income', label: 'Add Income', icon: Repeat },
+] as const;
 
 function ExplifyPreview() {
-  const [mode, setMode] = useState<'monthly' | 'recurring'>('monthly');
-  const current = EXPLIFY_DATA[mode];
+  const [tab, setTab] = useState<ExplifyTab>('transactions');
+  const [incomeMode, setIncomeMode] = useState<'add' | 'transfer'>('add');
 
   return (
-    <div className="flex h-full flex-col justify-between gap-4">
-      {/* Top interactive mode bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
-            <Wallet className="h-4 w-4" aria-hidden="true" />
+    <div className="flex h-full flex-col justify-between gap-3">
+      {/* Real Explify structure: compact sidebar nav + dark "Hi, User" top bar */}
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-[#181A1E] px-3.5 py-2.5 text-[#F2F2EE]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="h-2 w-2 rounded-full bg-[var(--accent)] shrink-0" aria-hidden="true" />
+          <span className="font-display text-[12px] font-semibold truncate">
+            Hi, Saurabh
           </span>
-          <div>
-            <p className="font-mono text-[11px] font-semibold text-[var(--ink)]">
-              Explify Ledger
-            </p>
-            <p className="font-mono text-[10px] text-[var(--ink-muted)]">
-              JWT Auth · TypeORM
-            </p>
-          </div>
         </div>
+        <span className="font-mono text-[10px] text-white/60 shrink-0">
+          /app/{tab === 'income' ? 'add_income' : tab}
+        </span>
+      </div>
 
+      {/* Main Explify 2-part app shell: Left Sidebar Tabs + Active View */}
+      <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-[128px_minmax(0,1fr)]">
+        {/* Left Sidebar matching App.tsx tabs */}
         <div
           role="tablist"
-          aria-label="Explify preview view"
-          className="inline-flex rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5"
+          aria-label="Explify app views"
+          className="flex gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 sm:flex-col"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'monthly'}
-            onClick={() => setMode('monthly')}
-            className={`min-h-[34px] rounded-md px-2.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
-              mode === 'monthly'
-                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-            }`}
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'recurring'}
-            onClick={() => setMode('recurring')}
-            className={`inline-flex min-h-[34px] items-center gap-1 rounded-md px-2.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
-              mode === 'recurring'
-                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-            }`}
-          >
-            <Repeat className="h-3 w-3" aria-hidden="true" />
-            <span>Recurring</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Summary readout */}
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
-              {current.label}
-            </span>
-            <p className="mt-0.5 font-display text-2xl font-bold tracking-tight text-[var(--ink)] tabular-nums">
-              {current.total}
-            </p>
+          {EXPLIFY_SIDEBAR.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(item.id)}
+                className={`flex min-h-[34px] flex-1 sm:flex-none items-center justify-center sm:justify-start gap-1.5 rounded-lg px-2 py-1.5 font-mono text-[10px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                    : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+          <div className="mt-auto hidden border-t border-[var(--line)] pt-2 font-mono text-[9.5px] text-[var(--ink-muted)] sm:block px-1">
+            Add Expense · Recurring · Logout
           </div>
-          <span className="rounded-md bg-[var(--surface-subtle)] border border-[var(--line)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ink-secondary)]">
-            {current.delta}
-          </span>
         </div>
 
-        {/* Category allocation bars */}
-        <div className="mt-3.5 space-y-2.5">
-          {current.bars.map((bar) => (
-            <div key={bar.category} className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-medium text-[var(--ink-secondary)] truncate pr-2">
-                  {bar.category}
-                </span>
-                <span className="font-mono font-semibold text-[var(--ink)] tabular-nums shrink-0">
-                  {bar.amount}
-                </span>
+        {/* Right Active View matching Expenses.tsx / UserProfile.tsx / IncomeTabsSection.tsx */}
+        <div className="flex min-w-0 flex-col gap-2.5">
+          {tab === 'transactions' && (
+            <>
+              {/* Month Picker + Total Transaction / Extra Income dark summary bar from Expenses.tsx */}
+              <div className="rounded-xl bg-[#181A1E] p-3 text-[#F2F2EE]">
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-white/65">
+                  <span>January 2025 ▾</span>
+                  <span>/transaction/get</span>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 border-t border-white/10 pt-2">
+                  <div>
+                    <p className="font-mono text-[9.5px] text-white/55">Total Transaction</p>
+                    <p className="font-mono text-[13px] font-bold text-[#FF7A59] tabular-nums">
+                      ₹18,450
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[9.5px] text-white/55">Extra Income</p>
+                    <p className="font-mono text-[13px] font-bold text-[#3AD186] tabular-nums">
+                      ₹4,500
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                <motion.div
-                  key={`${mode}-${bar.category}`}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${bar.pct}%` }}
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full rounded-full bg-[var(--accent)]"
-                />
+
+              {/* Date-grouped transaction block matching TransactionsGroupedByDate */}
+              <div className="flex-1 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+                <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--surface-subtle)] px-3 py-1.5 font-mono text-[10px] font-semibold text-[var(--ink-secondary)]">
+                  <span>Mon · 06 Jan</span>
+                  <span>DEBIT / CREDIT / TRANSFER</span>
+                </div>
+                <div className="divide-y divide-[var(--line)]">
+                  {[
+                    { title: 'Monthly Rent', meta: 'Primary Bank · DEBIT', amt: '-₹15,000', tone: 'text-[var(--accent-text)]' },
+                    { title: 'Freelance Bonus', meta: 'Primary Bank · CREDIT', amt: '+₹4,500', tone: 'text-[var(--status-ok)]' },
+                    { title: 'Savings Move', meta: 'Primary → Savings · TRANSFER', amt: '₹3,450', tone: 'text-[var(--ink)]' },
+                  ].map((row) => (
+                    <div key={row.title} className="flex items-center justify-between gap-2 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-semibold text-[var(--ink)] truncate">{row.title}</p>
+                        <p className="font-mono text-[9.5px] text-[var(--ink-muted)] truncate">{row.meta}</p>
+                      </div>
+                      <span className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 ${row.tone}`}>
+                        {row.amt}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'profile' && (
+            <>
+              {/* Account Information block matching UserProfile.tsx (max 5 accounts) */}
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-display text-[12px] font-bold text-[var(--ink)]">
+                      Account Information
+                    </p>
+                    <p className="font-mono text-[9.5px] text-[var(--ink-muted)]">
+                      You can have at most 5 accounts.
+                    </p>
+                  </div>
+                  <span className="rounded-md border border-[var(--line)] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--ink)]">
+                    + Add new
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {[
+                    { name: 'Primary Bank', income: 'Monthly income', bal: 'Active' },
+                    { name: 'Savings Account', income: 'Transfer target', bal: 'Active' },
+                  ].map((acc, i) => (
+                    <div
+                      key={acc.name}
+                      className="flex items-center justify-between rounded-lg border border-[var(--line)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-[11px]"
+                    >
+                      <span className="font-semibold text-[var(--ink)]">
+                        {i + 1}. {acc.name}
+                      </span>
+                      <span className="font-mono text-[10px] text-[var(--status-ok)]">
+                        {acc.bal}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Recurring Expenses block matching RecurringExpensesList */}
+              <div className="flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-1.5">
+                <div className="flex items-center justify-between font-mono text-[10px] font-semibold text-[var(--ink-secondary)]">
+                  <span>Recurring Expenses</span>
+                  <span className="text-[var(--accent-text)]">Auto-tracked</span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg bg-[var(--surface-subtle)] px-2.5 py-1.5 text-[11px]">
+                  <span className="font-medium text-[var(--ink)]">Rent · Broadband · SIP</span>
+                  <span className="font-mono text-[10px] text-[var(--ink-muted)]">Monthly</span>
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'income' && (
+            <div className="flex flex-1 flex-col justify-between rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 gap-2.5">
+              {/* Add / Transfer segmented bar matching IncomeTabsSection.tsx */}
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#181A1E] p-1">
+                {(['add', 'transfer'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setIncomeMode(m)}
+                    className={`min-h-[30px] rounded-lg font-mono text-[10.5px] font-semibold capitalize transition-colors cursor-pointer ${
+                      incomeMode === m
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'text-white/65 hover:text-white'
+                    }`}
+                  >
+                    {m === 'add' ? 'Add Money' : 'Transfer'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2 flex-1">
+                <p className="font-display text-[12px] font-bold text-[var(--ink)]">
+                  {incomeMode === 'add'
+                    ? 'Add Money to Account'
+                    : 'Transfer Between Accounts'}
+                </p>
+                <div className="space-y-1.5 font-mono text-[10.5px] text-[var(--ink-secondary)]">
+                  <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-subtle)] px-2.5 py-1.5">
+                    {incomeMode === 'add' ? 'Account: Primary Bank' : 'From: Primary → To: Savings'}
+                  </div>
+                  <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-subtle)] px-2.5 py-1.5">
+                    {incomeMode === 'add'
+                      ? 'Updates balance + logs CREDIT entry'
+                      : 'Atomic balance debit/credit + TRANSFER log'}
+                  </div>
+                </div>
               </div>
             </div>
-          ))}
+          )}
         </div>
-      </div>
-
-      {/* Recent entries list */}
-      <div className="space-y-1.5">
-        {current.rows.map((row) => (
-          <div
-            key={`${mode}-${row.title}`}
-            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[12px]"
-          >
-            <div className="min-w-0">
-              <p className="font-semibold text-[var(--ink)] truncate">{row.title}</p>
-              <p className="font-mono text-[10px] text-[var(--ink-muted)] truncate">
-                {row.account} · {row.tag}
-              </p>
-            </div>
-            <span className="font-mono text-[12px] font-semibold text-[var(--ink)] tabular-nums shrink-0">
-              {row.amount}
-            </span>
-          </div>
-        ))}
       </div>
     </div>
   );
 }
 
 const BRIDGEKIT_TARGETS = {
-  claude: {
-    label: 'Claude Code',
-    format: '.mcp.json',
-    caps: [
-      { name: 'MCP Tools', ok: true },
-      { name: 'Skills', ok: true },
-      { name: 'Hooks', ok: true },
-    ],
+  antigravity: {
+    label: 'Antigravity',
+    format: '~/.gemini/config/mcp_config.json',
     snippet: `{
   "mcpServers": {
     "github": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-github"]
     }
-  },
-  "skillsDir": ".claude/skills"
+  }
 }`,
+    note: 'Auto-wraps legacy SSE URLs via npx -y mcp-remote',
   },
   cursor: {
     label: 'Cursor',
     format: '.cursor/mcp.json',
-    caps: [
-      { name: 'MCP Tools', ok: true },
-      { name: 'Rules (.mdc)', ok: true },
-      { name: 'Hooks', ok: false },
-    ],
     snippet: `{
   "mcpServers": {
     "github": {
-      "type": "stdio",
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-github"]
     }
-  },
-  "rulesPath": ".cursor/rules/*.mdc"
+  }
 }`,
+    note: 'Generates cursor:// 1-click install deeplink',
   },
-  copilot: {
-    label: 'VS Code / Copilot',
-    format: '.vscode/mcp.json',
-    caps: [
-      { name: 'MCP Tools', ok: true },
-      { name: 'Instructions', ok: true },
-      { name: 'Prompt Files', ok: true },
-    ],
-    snippet: `{
-  "servers": {
-    "github": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"]
-    }
+  claude: {
+    label: 'Claude Code',
+    format: 'Terminal command',
+    snippet: `claude mcp add github -- npx -y @modelcontextprotocol/server-github`,
+    note: 'Maps hooks.json & Claude tool matchers cleanly',
   },
-  "instructions": ".github/copilot-instructions.md"
-}`,
+  codex: {
+    label: 'Codex',
+    format: '~/.codex/config.toml',
+    snippet: `[mcp_servers.github]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-github"]`,
+    note: 'Formats valid TOML + AGENTS.md guardrails',
   },
 } as const;
 
 type BridgeKitTargetKey = keyof typeof BRIDGEKIT_TARGETS;
 
 function BridgeKitPreview() {
-  const [target, setTarget] = useState<BridgeKitTargetKey>('claude');
+  const [target, setTarget] = useState<BridgeKitTargetKey>('antigravity');
   const { copied, copy } = useClipboard();
   const current = BRIDGEKIT_TARGETS[target];
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3.5">
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--ink)]">
-            <FileCode2 className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
-            <span>Target Agent Schema</span>
+    <div className="flex h-full flex-col justify-between gap-3">
+      {/* Real Bridgekit Navbar Strip matching src/components/Navbar.tsx */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[var(--ink)] font-mono text-[9.5px] font-bold text-[var(--surface)]">
+            BK
           </span>
-          <span className="font-mono text-[10px] text-[var(--ink-muted)]">
-            {current.format}
+          <span className="font-display text-[12px] font-bold text-[var(--ink)]">
+            Bridgekit
+          </span>
+        </div>
+        <div className="flex items-center gap-1 font-mono text-[9.5px] text-[var(--ink-muted)]">
+          <span>Plugins</span>
+          <span>·</span>
+          <span>Skills</span>
+          <span>·</span>
+          <span>MCP</span>
+          <span>·</span>
+          <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-semibold text-[var(--accent-text)]">
+            Converter
+          </span>
+        </div>
+      </div>
+
+      {/* Real 4-Agent Install Tabs matching src/pages/ConverterPage.tsx */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[var(--ink)]">
+            <FileCode2 className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
+            <span>4-Agent Config Converter</span>
+          </span>
+          <span className="font-mono text-[9.5px] text-[var(--ink-muted)] truncate">
+            #/convert
           </span>
         </div>
 
-        {/* Clickable target agent pills */}
         <div
           role="tablist"
-          aria-label="BridgeKit target agent"
-          className="flex flex-wrap gap-1.5"
+          aria-label="Bridgekit target coding agent"
+          className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1 sm:grid-cols-4"
         >
           {(Object.keys(BRIDGEKIT_TARGETS) as BridgeKitTargetKey[]).map((key) => {
             const item = BRIDGEKIT_TARGETS[key];
@@ -272,10 +335,10 @@ function BridgeKitPreview() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTarget(key)}
-                className={`min-h-[36px] rounded-lg border px-2.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                className={`min-h-[32px] truncate rounded-lg px-2 font-mono text-[10px] font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                    : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
+                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                    : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
                 }`}
               >
                 {item.label}
@@ -285,16 +348,16 @@ function BridgeKitPreview() {
         </div>
       </div>
 
-      {/* Live converted JSON snippet */}
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-            CONVERTED OUTPUT · {current.format}
+      {/* Real Converted Output matching src/utils/configConverter.ts */}
+      <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface-subtle)] px-3 py-1.5">
+          <span className="font-mono text-[10px] font-semibold text-[var(--ink-secondary)] truncate">
+            {current.format}
           </span>
           <button
             type="button"
             onClick={() => copy(current.snippet)}
-            className="inline-flex min-h-[28px] items-center gap-1 rounded border border-[var(--line)] bg-[var(--surface-subtle)] px-2 font-mono text-[10px] font-semibold text-[var(--ink)] hover:border-[var(--ink)] cursor-pointer"
+            className="inline-flex min-h-[26px] shrink-0 items-center gap-1 rounded border border-[var(--line)] bg-[var(--surface)] px-2 font-mono text-[10px] font-semibold text-[var(--ink)] hover:border-[var(--ink)] cursor-pointer"
           >
             {copied ? (
               <>
@@ -309,30 +372,20 @@ function BridgeKitPreview() {
             )}
           </button>
         </div>
-        <pre className="overflow-x-auto p-3.5 font-mono text-[11px] leading-[1.6] text-[var(--ink)]">
+        <pre className="flex-1 overflow-x-auto p-3 font-mono text-[11px] leading-[1.55] text-[var(--ink)]">
           <code>{current.snippet}</code>
         </pre>
       </div>
 
-      {/* Compatibility Matrix Strip */}
-      <div className="grid grid-cols-3 gap-2">
-        {current.caps.map((cap) => (
-          <div
-            key={cap.name}
-            className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-2"
-          >
-            <p className="font-mono text-[10px] text-[var(--ink-muted)] truncate">
-              {cap.name}
-            </p>
-            <p
-              className={`mt-0.5 font-mono text-[11px] font-semibold ${
-                cap.ok ? 'text-[var(--status-ok)]' : 'text-[var(--ink-muted)]'
-              }`}
-            >
-              {cap.ok ? 'Supported' : 'Mapped'}
-            </p>
-          </div>
-        ))}
+      {/* Real Compatibility Note Strip */}
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-[10px]">
+        <span className="inline-flex items-center gap-1.5 text-[var(--status-ok)] font-semibold truncate">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{current.note}</span>
+        </span>
+        <span className="hidden sm:inline shrink-0 text-[var(--ink-muted)]">
+          catalog.json · llms.txt
+        </span>
       </div>
     </div>
   );
@@ -340,22 +393,28 @@ function BridgeKitPreview() {
 
 const PCV_PAGES = {
   home: {
-    route: '/',
-    heading: 'PCV & Company — Chartered Accountants',
-    copy: 'Audit, taxation, GST compliance, and corporate advisory delivered with clarity for Pune enterprises.',
-    highlights: ['Statutory & Internal Audit', 'Direct & Indirect Taxation', 'Corporate Advisory'],
+    route: '/index.html',
+    heading: 'Expert Chartered Accountancy Services You Can Trust',
+    copy: 'Delivering personalized tax, auditing, and financial solutions to help your business and finances thrive.',
+    highlights: ['Founded in 2018 · Pune', 'Audit & Assurance · Bank Audit', 'Taxation · Corporate Laws'],
+  },
+  about: {
+    route: '/about-us.html',
+    heading: 'About PCV & Company',
+    copy: 'Integrated full-service Chartered Accountants firm providing Assurance, Taxation, and Advisory for corporate and co-operative clients.',
+    highlights: ['Domestic & International Clients', 'All Financial & Legal Services Under One Roof', 'Sinhagad Rd, Pune 411 030'],
   },
   services: {
     route: '/services.html',
-    heading: 'Practice Areas & Advisory Matrix',
-    copy: 'Structured service catalog covering statutory audits, GST filings, company formation, and regulatory compliance.',
-    highlights: ['Tax Filing & GST Audits', 'ROC & FEMA Compliance', 'Financial Reporting'],
+    heading: 'Our Services',
+    copy: 'End-to-end compliance, auditing, and strategic advisory services built for businesses and banking institutions.',
+    highlights: ['Audit & Assurance · Bank Audit', 'Taxation · Consultancy', 'Corporate Laws · Company Formation'],
   },
-  seo: {
-    route: '/sitemap.xml',
-    heading: 'Technical SEO & Performance Spec',
-    copy: 'Static multi-page architecture engineered for rapid first paint, dark-mode support, and clean search indexing.',
-    highlights: ['XML Sitemap + robots.txt', 'Structured Meta & Icons', 'Responsive Mobile First'],
+  careers: {
+    route: '/careers.html',
+    heading: 'Careers & Technical SEO',
+    copy: 'Multi-page static architecture with dedicated careers, contact, and 404 pages, dark mode support, and clean search indexing.',
+    highlights: ['sitemap.xml + robots.txt', 'Dark Mode + Responsive Nav', 'info@pcvandcompany.com'],
   },
 } as const;
 
@@ -366,28 +425,29 @@ function PcvPreview() {
   const current = PCV_PAGES[page];
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3.5">
-      {/* Mini corporate site header wireframe */}
+    <div className="flex h-full flex-col justify-between gap-3">
+      {/* Real PCV Navbar matching index.html (Home, About Us, Services, Careers) */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-[var(--ink)] font-mono text-[10px] font-bold text-[var(--surface)]">
-            CA
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-[var(--ink)] font-mono text-[9.5px] font-bold text-[var(--surface)]">
+            PCV
           </span>
           <span className="font-display text-xs font-bold text-[var(--ink)]">
-            PCV &amp; Co.
+            PCV &amp; Company
           </span>
         </div>
 
         <div
           role="tablist"
-          aria-label="PCV website preview routes"
-          className="flex items-center gap-1"
+          aria-label="PCV website pages"
+          className="flex flex-wrap items-center gap-1"
         >
           {(
             [
               { id: 'home', label: 'Home' },
+              { id: 'about', label: 'About Us' },
               { id: 'services', label: 'Services' },
-              { id: 'seo', label: 'SEO' },
+              { id: 'careers', label: 'Careers' },
             ] as const
           ).map((tab) => (
             <button
@@ -396,7 +456,7 @@ function PcvPreview() {
               role="tab"
               aria-selected={page === tab.id}
               onClick={() => setPage(tab.id)}
-              className={`min-h-[32px] rounded-md px-2.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[30px] rounded-md px-2 font-mono text-[10px] font-semibold transition-colors cursor-pointer ${
                 page === tab.id
                   ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
                   : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
@@ -408,19 +468,19 @@ function PcvPreview() {
         </div>
       </div>
 
-      {/* Editorial wireframe body */}
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
+      {/* Real PCV Page Content Wireframe matching pcvandcompany repo */}
+      <div className="flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--ink-muted)]">
-          <span>ROUTE: {current.route}</span>
-          <span>PUNE · INDIA</span>
+          <span>{current.route}</span>
+          <span>PUNE · EST. 2018</span>
         </div>
-        <h4 className="font-display text-base font-bold leading-snug text-[var(--ink)]">
+        <h4 className="font-display text-[15px] font-bold leading-snug text-[var(--ink)]">
           {current.heading}
         </h4>
         <p className="text-[12px] leading-relaxed text-[var(--ink-secondary)]">
           {current.copy}
         </p>
-        <div className="grid grid-cols-1 gap-1.5 pt-1">
+        <div className="grid grid-cols-1 gap-1.5 pt-0.5">
           {current.highlights.map((item) => (
             <div
               key={item}
@@ -436,9 +496,9 @@ function PcvPreview() {
         </div>
       </div>
 
-      {/* Technical SEO & Sitemap Badges */}
+      {/* Verified Repo Artifacts */}
       <div className="flex flex-wrap gap-1.5">
-        {['XML Sitemap ✓', 'robots.txt ✓', 'Dark Mode ✓', 'Static Multi-Page'].map(
+        {['sitemap.xml', 'robots.txt', 'Dark Mode', '6 Static Pages'].map(
           (badge) => (
             <span
               key={badge}
@@ -459,7 +519,7 @@ function ProjectPreviewWindow({ project }: { project: ProjectItem }) {
     project.id === 'explify'
       ? 'daily-xpense-tracker.netlify.app'
       : project.id === 'bridgekit'
-        ? 'bridgekit // schema-converter'
+        ? 'bridgekit // #/convert'
         : 'pcvandcompany.com';
 
   return (
@@ -475,7 +535,7 @@ function ProjectPreviewWindow({ project }: { project: ProjectItem }) {
           {urlBar}
         </div>
         <span className="hidden sm:inline-flex shrink-0 items-center rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-          UI Preview
+          Interactive
         </span>
       </div>
 
@@ -490,7 +550,7 @@ function ProjectPreviewWindow({ project }: { project: ProjectItem }) {
       <div className="flex items-center justify-between border-t border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 font-mono text-[10px] text-[var(--ink-muted)]">
         <span className="inline-flex items-center gap-1.5">
           <Layers className="h-3 w-3 text-[var(--accent-text)]" aria-hidden="true" />
-          <span>Interactive UI preview · Click tabs above</span>
+          <span>Interactive preview · Click tabs above</span>
         </span>
         <span className="hidden sm:inline">{project.impactMetric}</span>
       </div>

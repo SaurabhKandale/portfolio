@@ -263,18 +263,18 @@ export const PROJECTS: ProjectItem[] = [
     badge: 'Open Source',
     featured: true,
     summary:
-      'Open-source TypeScript tool that compares plugin and MCP support across AI coding agents and converts config files between them.',
+      'Open-source TypeScript directory and config converter indexing 100+ plugins, skills, and MCP servers across Antigravity, Cursor, Claude Code, and OpenAI Codex.',
     impactMetric: 'Open Source',
-    impactLabel: 'TypeScript · Config converter',
+    impactLabel: '4-agent config converter',
     architecture: {
       problem:
         'Switching between AI coding agents usually means rewriting plugins, rules, and MCP configs by hand.',
       solution:
         'Created a typed compatibility catalog and deterministic converter backed by automated Vitest checks.',
       engineeringHighlights: [
-        'Side-by-side capability matrix across popular AI coding agents.',
-        'Schema-validated config converter with unit-tested transformation rules.',
-        'Fast client search and automated catalog sync scripts.',
+        '4-agent config converter (mcp_config.json, .cursor/mcp.json, claude mcp add, and Codex config.toml) with SSE bridge wrapping.',
+        'Static compatibility checks for Claude hooks, tool matchers, and official native equivalents.',
+        'Zero-auth catalog.json & llms.txt feeds, starter stacks, and Ctrl+K search.',
       ],
     },
     stack: ['TypeScript', 'React.js', 'Node.js', 'Tailwind CSS', 'Vite', 'Vitest'],
